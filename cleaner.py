@@ -1,4 +1,3 @@
-
 cd ~/Desktop/Excel-Data-Cleaner-main && cat << 'EOF' > cleaner.py
 import pandas as pd
 import os
@@ -11,9 +10,15 @@ def professional_cleaner(input_file):
         print(f"❌ Error: {input_file} not found.")
         return
 
-    # 1. Loading Data (Supports Excel & CSV)
-    if input_file.lower().endswith(('.xlsx', '.xls')):
+    ext = os.path.splitext(input_file)[1].lower()
+
+    # 1. Loading Data (Supports CSV, Excel, TSV, and JSON)
+    if ext in ['.xlsx', '.xls']:
         df = pd.read_excel(input_file)
+    elif ext == '.tsv':
+        df = pd.read_csv(input_file, sep='\t')
+    elif ext == '.json':
+        df = pd.read_json(input_file)
     else:
         df = pd.read_csv(input_file)
     initial_rows = len(df)
@@ -27,7 +32,7 @@ def professional_cleaner(input_file):
     # 3. Clean & Standardize All Text Columns First
     for col in df.select_dtypes(include=['object', 'string']).columns:
         df[col] = df[col].astype(str).str.strip()
-        df[col] = df[col].replace({'': pd.NA, 'nan': pd.NA, 'None': pd.NA})
+        df[col] = df[col].replace({'': pd.NA, 'nan': pd.NA, 'None': pd.NA, '<NA>': pd.NA})
 
     # 4. Remove Empty Rows
     df = df.dropna(how='all')
@@ -46,9 +51,15 @@ def professional_cleaner(input_file):
     df = df.drop_duplicates()
 
     # 7. Save Cleaned Data (Matches Input Format)
-    if input_file.lower().endswith(('.xlsx', '.xls')):
+    if ext in ['.xlsx', '.xls']:
         output_file = "cleaned_data_results.xlsx"
         df.to_excel(output_file, index=False)
+    elif ext == '.tsv':
+        output_file = "cleaned_data_results.tsv"
+        df.to_csv(output_file, sep='\t', index=False)
+    elif ext == '.json':
+        output_file = "cleaned_data_results.json"
+        df.to_json(output_file, orient='records', indent=2)
     else:
         output_file = "cleaned_data_results.csv"
         df.to_csv(output_file, index=False)
@@ -62,7 +73,7 @@ def professional_cleaner(input_file):
     print(f"Final Row Count:  {len(df)}")
     print(f"Time Taken:       {round(end_time - start_time, 4)} seconds")
     print(f"Output saved to:  {output_file}")
-    print("="*30)
+    print("="*30 + "\n")
 
 if __name__ == "__main__":
     professional_cleaner("data.csv")
