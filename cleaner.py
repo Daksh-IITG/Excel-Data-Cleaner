@@ -9,8 +9,11 @@ def professional_cleaner(input_file):
         print(f"❌ Error: {input_file} not found.")
         return
 
-    # 1. Loading Data
-    df = pd.read_csv(input_file)
+    # 1. Loading Data (Supports both Excel and CSV)
+    if input_file.endswith(('.xlsx', '.xls')):
+        df = pd.read_excel(input_file)
+    else:
+        df = pd.read_csv(input_file)
     initial_rows = len(df)
 
     print(f"🚀 Initializing Cleaning Agent for: {input_file}")
@@ -27,20 +30,25 @@ def professional_cleaner(input_file):
     # 4. Remove Empty Rows
     df = df.dropna(how='all')
 
-    # 5. Standardize Names, Emails, and Phone Numbers BEFORE Deduplicating
+    # 5. Standardize Names, Emails, Phones, and Status BEFORE Deduplicating
     if 'full_name' in df.columns:
         df['full_name'] = df['full_name'].str.title()
     if 'email' in df.columns:
         df['email'] = df['email'].str.lower()
     if 'phone' in df.columns:
         df['phone'] = df['phone'].astype(str).apply(lambda x: ''.join(filter(str.isdigit, x)))
+    if 'status' in df.columns:
+        df['status'] = df['status'].str.title()
 
-    # 6. Now Handle Duplicates (After everything is standardized!)
+    # 6. Now Handle Duplicates
     df = df.drop_duplicates()
 
     # 7. Save Cleaned Data
-    output_file = "cleaned_data_results.csv"
-    df.to_csv(output_file, index=False)
+    output_file = "cleaned_data_results.xlsx" if input_file.endswith(('.xlsx', '.xls')) else "cleaned_data_results.csv"
+    if output_file.endswith('.xlsx'):
+        df.to_excel(output_file, index=False)
+    else:
+        df.to_csv(output_file, index=False)
 
     # 8. Generate Professional Report
     end_time = time.time()
@@ -55,3 +63,4 @@ def professional_cleaner(input_file):
 
 if __name__ == "__main__":
     professional_cleaner("data.csv")
+
