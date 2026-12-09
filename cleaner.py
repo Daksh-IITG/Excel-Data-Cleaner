@@ -1,58 +1,42 @@
 
 import pandas as pd
 import os
-import time
+import glob
 import numpy as np
 
-def professional_cleaner(input_file):
-    start_time = time.time()
+def clean_file(file_path):
+    # Extension check
+    ext = os.path.splitext(file_path)[1].lower()
+    try:
+        if ext in [".xlsx", ".xls"]: df = pd.read_excel(file_path)
+        elif ext == ".tsv": df = pd.read_csv(file_path, sep='\t')
+        elif ext == ".json": df = pd.read_json(file_path)
+        else: df = pd.read_csv(file_path)
+
+        # Optimization: Standardize
+        df.columns = df.columns.str.strip().str.lower().str.replace(" ", "_")
+        df = df.drop_duplicates().dropna(how="all")
+        
+        # Fast String Cleanup
+        df = df.applymap(lambda x: x.strip() if isinstance(x, str) else x)
+        
+        # Save as CSV (Fastest format)
+        output_name = f"cleaned_{os.path.basename(file_path).split('.')[0]}.csv"
+        df.to_csv(output_name, index=False)
+        return True
+    except Exception as e:
+        print(f"Error cleaning {file_path}: {e}")
+        return False
+
+def bulk_process(folder_path):
+    # Ye folder ki saari files utha lega
+    files = glob.glob(os.path.join(folder_path, "*.*"))
+    print(f"Found {len(files)} files. Starting bulk cleaning...")
     
-    if not os.path.exists(input_file):
-        print(f"Error: {input_file} not found.")
-        return
-
-    # Load file based on extension
-    ext = os.path.splitext(input_file)[1].lower()
-    if ext in [".xlsx", ".xls"]:
-        df = pd.read_excel(input_file)
-    elif ext == ".tsv":
-        df = pd.read_csv(input_file, sep='\t')
-    elif ext == ".json":
-        df = pd.read_json(input_file)
-    else:
-        df = pd.read_csv(input_file)
-
-    initial_rows = len(df)
-    print(f"Cleaning: {input_file} | Rows: {initial_rows}")
-
-    # Standardize Headers
-    df.columns = df.columns.str.strip().str.lower().str.replace(" ", "_")
-
-    # Clean object columns
-    for col in df.select_dtypes(include=["object"]).columns:
-        df[col] = df[col].astype(str).str.strip()
-        df[col] = df[col].replace(['nan', 'None', ''], np.nan)
-
-    df = df.dropna(how="all")
-
-    # Smart Formatting
-    if "full_name" in df.columns:
-        df["full_name"] = df["full_name"].str.title()
-    if "email" in df.columns:
-        df["email"] = df["email"].str.lower()
-    if "phone" in df.columns:
-        df["phone"] = df["phone"].astype(str).apply(lambda x: ''.join(filter(str.isdigit, x)))
-
-    df = df.drop_duplicates()
-
-    # Save output
-    output_file = f"cleaned_data_results{ext}"
-    if ext == ".xlsx": df.to_excel(output_file, index=False)
-    elif ext == ".json": df.to_json(output_file, orient="records", indent=2)
-    else: df.to_csv(output_file, index=False)
-
-    print(f"Done! Saved as {output_file} in {round(time.time() - start_time, 2)}s")
+    for f in files:
+        if clean_file(f):
+            print(f"✅ Cleaned: {os.path.basename(f)}")
 
 if __name__ == "__main__":
-    # Just point to the file name
-    professional_cleaner("data.csv")
+    # Apne folder ka path yahan daalo
+    bulk_process("./data_folder") 
