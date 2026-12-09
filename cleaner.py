@@ -1,3 +1,5 @@
+
+cd ~/Desktop/Excel-Data-Cleaner-main && cat << 'EOF' > cleaner.py
 import pandas as pd
 import os
 import time
@@ -9,8 +11,8 @@ def professional_cleaner(input_file):
         print(f"❌ Error: {input_file} not found.")
         return
 
-    # 1. Loading Data (Supports both Excel and CSV)
-    if input_file.endswith(('.xlsx', '.xls')):
+    # 1. Loading Data (Supports Excel & CSV)
+    if input_file.lower().endswith(('.xlsx', '.xls')):
         df = pd.read_excel(input_file)
     else:
         df = pd.read_csv(input_file)
@@ -40,14 +42,15 @@ def professional_cleaner(input_file):
     if 'status' in df.columns:
         df['status'] = df['status'].str.title()
 
-    # 6. Now Handle Duplicates
+    # 6. Now Handle Duplicates (After everything is standardized!)
     df = df.drop_duplicates()
 
-    # 7. Save Cleaned Data
-    output_file = "cleaned_data_results.xlsx" if input_file.endswith(('.xlsx', '.xls')) else "cleaned_data_results.csv"
-    if output_file.endswith('.xlsx'):
+    # 7. Save Cleaned Data (Matches Input Format)
+    if input_file.lower().endswith(('.xlsx', '.xls')):
+        output_file = "cleaned_data_results.xlsx"
         df.to_excel(output_file, index=False)
     else:
+        output_file = "cleaned_data_results.csv"
         df.to_csv(output_file, index=False)
 
     # 8. Generate Professional Report
@@ -63,4 +66,4 @@ def professional_cleaner(input_file):
 
 if __name__ == "__main__":
     professional_cleaner("data.csv")
-
+EOF
