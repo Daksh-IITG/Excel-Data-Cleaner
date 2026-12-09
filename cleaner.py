@@ -4,7 +4,7 @@ import time
 
 def professional_cleaner(input_file):
     start_time = time.time()
-    
+
     if not os.path.exists(input_file):
         print(f"❌ Error: {input_file} not found.")
         return
@@ -12,38 +12,45 @@ def professional_cleaner(input_file):
     # 1. Loading Data
     df = pd.read_csv(input_file)
     initial_rows = len(df)
-    
+
     print(f"🚀 Initializing Cleaning Agent for: {input_file}")
     print(f"📊 Total rows loaded: {initial_rows}")
 
     # 2. Standardize Headers
     df.columns = df.columns.str.strip().str.lower().str.replace(' ', '_')
 
-    # 3. Handle Duplicates (Standardize first to catch tricky ones)
-    df = df.apply(lambda x: x.str.strip() if x.dtype == "object" else x)
-    df['email'] = df['email'].str.lower()
-    df = df.drop_duplicates()
+    # 3. Clean & Standardize All Text Columns First
+    for col in df.select_dtypes(include=['object', 'string']).columns:
+        df[col] = df[col].astype(str).str.strip()
+        df[col] = df[col].replace({'': pd.NA, 'nan': pd.NA, 'None': pd.NA})
 
-    # 4. Remove empty rows
+    # 4. Remove Empty Rows
     df = df.dropna(how='all')
 
-    # 5. Clean Phone Numbers (Digits only)
+    # 5. Standardize Names, Emails, and Phone Numbers BEFORE Deduplicating
+    if 'full_name' in df.columns:
+        df['full_name'] = df['full_name'].str.title()
+    if 'email' in df.columns:
+        df['email'] = df['email'].str.lower()
     if 'phone' in df.columns:
         df['phone'] = df['phone'].astype(str).apply(lambda x: ''.join(filter(str.isdigit, x)))
 
-    # 6. Save Cleaned Data
+    # 6. Now Handle Duplicates (After everything is standardized!)
+    df = df.drop_duplicates()
+
+    # 7. Save Cleaned Data
     output_file = "cleaned_data_results.csv"
     df.to_csv(output_file, index=False)
-    
-    # 7. Generate Professional Report
+
+    # 8. Generate Professional Report
     end_time = time.time()
     print("\n" + "="*30)
     print("✅ CLEANING COMPLETE")
     print("="*30)
-    print(f"Rows Removed:    {initial_rows - len(df)}")
-    print(f"Final Row Count: {len(df)}")
-    print(f"Time Taken:      {round(end_time - start_time, 4)} seconds")
-    print(f"Output saved to: {output_file}")
+    print(f"Rows Removed:     {initial_rows - len(df)}")
+    print(f"Final Row Count:  {len(df)}")
+    print(f"Time Taken:       {round(end_time - start_time, 4)} seconds")
+    print(f"Output saved to:  {output_file}")
     print("="*30)
 
 if __name__ == "__main__":
