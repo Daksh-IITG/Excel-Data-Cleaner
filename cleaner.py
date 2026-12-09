@@ -47,7 +47,7 @@ def professional_cleaner(input_file):
     if 'status' in df.columns:
         df['status'] = df['status'].str.title()
 
-    # 6. Now Handle Duplicates (After everything is standardized!)
+    # 6. Now Handle Duplicates
     df = df.drop_duplicates()
 
     # 7. Save Cleaned Data (Matches Input Format)
@@ -78,3 +78,4 @@ def professional_cleaner(input_file):
 if __name__ == "__main__":
     professional_cleaner("data.csv")
 EOF
+~/venv/bin/python -c 'from cleaner import professional_cleaner; [professional_cleaner(f) for f in ["test_75k.csv", "test_75k.tsv", "test_75k.json", "test_75k.xlsx"]]'
